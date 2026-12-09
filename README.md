@@ -66,17 +66,17 @@ How to track progress: each step below the current one is wrapped in its own `<!
 - [x] 38. [Update Add Meal Form To Use Storage Handler](https://github.com/shahriarabiddut/macrozone-react-native-app#38-update-add-meal-form-to-use-storage-handler)
 - [x] 39. [Get Meals From Storage](https://github.com/shahriarabiddut/macrozone-react-native-app#39-get-meals-from-storage)
 - [x] 40. [Update Recent Meals To Use Storage Handler](https://github.com/shahriarabiddut/macrozone-react-native-app#40-update-recent-meals-to-use-storage-handler)
-- [x] 41. [Update Macro Grid To Calculate Totals](https://github.com/shahriarabiddut/macrozone-react-native-app#41-update-macro-grid-to-calculate-totals) ← **Start**
+- [x] 41. [Update Macro Grid To Calculate Totals](https://github.com/shahriarabiddut/macrozone-react-native-app#41-update-macro-grid-to-calculate-totals)
 - [x] 42. [Delete Meal Functionality](https://github.com/shahriarabiddut/macrozone-react-native-app#42-delete-meal-functionality)
 - [x] 43. [Update Meal Item To Delete Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#43-update-meal-item-to-delete-meals)
 - [x] 44. [Update Recent Meals To Pass Delete Callback](https://github.com/shahriarabiddut/macrozone-react-native-app#44-update-recent-meals-to-pass-delete-callback)
-- [x] 45. [`onDelete` Callback For All Meals Screen](https://github.com/shahriarabiddut/macrozone-react-native-app#45-ondelete-callback-for-home-screen) ← **End**
-- [ ] 46. All Meals Data ← **next**
+- [x] 45. [`onDelete` Callback For All Meals Screen](https://github.com/shahriarabiddut/macrozone-react-native-app#45-ondelete-callback-for-home-screen)
+- [x] 46. [All Meals Data](https://github.com/shahriarabiddut/macrozone-react-native-app#46-all-meals-data) ← **Start**
 
 ### ✨ User Experience Features
 
-- [ ] 47. Clear All Meals
-- [ ] 48. Haptic Feedback
+- [x] 47. [Clear All Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#47-clear-all-meals) ← **End**
+- [ ] 48. Haptic Feedback ← **next**
 - [ ] 49. Haptic Feedback For Deleting Meals
 - [ ] 50. Share API
 - [ ] 51. Clipboard API
@@ -1578,9 +1578,6 @@ We also need to pass the `loadMeals` function as the `onDelete` callback to the 
 
 This will ensure that when we delete a meal from the recent meals section on the home screen, it will also refresh the meals list and update the macro grid totals accordingly.
 
-<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
-
-<!--
 ## 46. All Meals Data
 
 Now that we have the meals being stored and retrieved from `AsyncStorage`, let's update the meals screen to display all the meals from storage. This is very similar to the index screen where we get the data from storage and pass it to the component that displays the meals.
@@ -1636,9 +1633,7 @@ export default function MealsScreen() {
 ```
 
 Now you will see all meals on this screen and you can delete meals from here as well.
--->
 
-<!--
 ## 47. Clear All Meals
 
 Since this app is meant to track one day at a time, let's add a button to clear all meals from storage so that you can start fresh each day. Open `src/storage/meals.ts` and add the following function:
@@ -1715,7 +1710,8 @@ const styles = {
   },
 };
 ```
--->
+
+<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
 
 <!--
 ## 48. Haptic Feedback
