@@ -71,14 +71,14 @@ How to track progress: each step below the current one is wrapped in its own `<!
 - [x] 43. [Update Meal Item To Delete Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#43-update-meal-item-to-delete-meals)
 - [x] 44. [Update Recent Meals To Pass Delete Callback](https://github.com/shahriarabiddut/macrozone-react-native-app#44-update-recent-meals-to-pass-delete-callback)
 - [x] 45. [`onDelete` Callback For All Meals Screen](https://github.com/shahriarabiddut/macrozone-react-native-app#45-ondelete-callback-for-home-screen)
-- [x] 46. [All Meals Data](https://github.com/shahriarabiddut/macrozone-react-native-app#46-all-meals-data) ← **Start**
+- [x] 46. [All Meals Data](https://github.com/shahriarabiddut/macrozone-react-native-app#46-all-meals-data)
 
 ### ✨ User Experience Features
 
-- [x] 47. [Clear All Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#47-clear-all-meals) ← **End**
-- [ ] 48. Haptic Feedback ← **next**
-- [ ] 49. Haptic Feedback For Deleting Meals
-- [ ] 50. Share API
+- [x] 47. [Clear All Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#47-clear-all-meals)
+- [x] 48. [Haptic Feedback](https://github.com/shahriarabiddut/macrozone-react-native-app#48-haptic-feedback) ← **Start**
+- [x] 49. [Haptic Feedback For Deleting Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#49-haptic-feedback-for-deleting-meals) ← **End**
+- [ ] 50. Share API ← **next**
 - [ ] 51. Clipboard API
 - [ ] 52. Notifications
 - [ ] 53. Reminder Toggler
@@ -1711,9 +1711,6 @@ const styles = {
 };
 ```
 
-<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
-
-<!--
 ## 48. Haptic Feedback
 
 We have a basic meal tracking app with the ability to add and delete meals, and view them on the home screen and all meals screen. Let's add some haptic feedback (vibration) to improve the user experience when they add or delete a meal. Haptic feedback provides a tactile response to user actions, making the app feel more responsive and engaging.
@@ -1742,9 +1739,7 @@ Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 ```
 
 That's it. You will not be able to feel the haptic feedback in the simulator, but when you run this on a physical device, you will feel a vibration when you add a meal.
--->
 
-<!--
 ## 49. Haptic Feedback For Deleting Meals
 
 Now let's add haptic feedback for when a meal is deleted. Open `src/components/MealItem.tsx` and import `Haptics` from `expo-haptics` at the top:
@@ -1760,7 +1755,8 @@ Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 ```
 
 Now, whenever you delete a meal from either the home screen or the all meals screen, you will feel a vibration confirming that the meal has been deleted.
--->
+
+<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
 
 <!--
 ## 50. Share API
