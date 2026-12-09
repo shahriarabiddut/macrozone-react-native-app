@@ -60,18 +60,18 @@ How to track progress: each step below the current one is wrapped in its own `<!
 ### 💾 Data Management
 
 - [x] 34. [Add Meal Form](https://github.com/shahriarabiddut/macrozone-react-native-app#34-add-meal-form)
-- [x] 35. [AsyncStorage](https://github.com/shahriarabiddut/macrozone-react-native-app#35-asyncstorage) ← **Start**
+- [x] 35. [AsyncStorage](https://github.com/shahriarabiddut/macrozone-react-native-app#35-asyncstorage)
 - [x] 36. [Quick AsyncStorage Example (don't add to project)](https://github.com/shahriarabiddut/macrozone-react-native-app#36-quick-asyncstorage-example-dont-add-to-project)
 - [x] 37. [Storage Handler](https://github.com/shahriarabiddut/macrozone-react-native-app#37-storage-handler)
 - [x] 38. [Update Add Meal Form To Use Storage Handler](https://github.com/shahriarabiddut/macrozone-react-native-app#38-update-add-meal-form-to-use-storage-handler)
 - [x] 39. [Get Meals From Storage](https://github.com/shahriarabiddut/macrozone-react-native-app#39-get-meals-from-storage)
-- [x] 40. [Update Recent Meals To Use Storage Handler](https://github.com/shahriarabiddut/macrozone-react-native-app#40-update-recent-meals-to-use-storage-handler) ← **End**
-- [ ] 41. Update Macro Grid To Calculate Totals ← **next**
-- [ ] 42. Delete Meal Functionality
-- [ ] 43. Update Meal Item To Delete Meals
-- [ ] 44. Update Recent Meals To Pass Delete Callback
-- [ ] 45. `onDelete` Callback For All Meals Screen
-- [ ] 46. All Meals Data
+- [x] 40. [Update Recent Meals To Use Storage Handler](https://github.com/shahriarabiddut/macrozone-react-native-app#40-update-recent-meals-to-use-storage-handler)
+- [x] 41. [Update Macro Grid To Calculate Totals](https://github.com/shahriarabiddut/macrozone-react-native-app#41-update-macro-grid-to-calculate-totals) ← **Start**
+- [x] 42. [Delete Meal Functionality](https://github.com/shahriarabiddut/macrozone-react-native-app#42-delete-meal-functionality)
+- [x] 43. [Update Meal Item To Delete Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#43-update-meal-item-to-delete-meals)
+- [x] 44. [Update Recent Meals To Pass Delete Callback](https://github.com/shahriarabiddut/macrozone-react-native-app#44-update-recent-meals-to-pass-delete-callback)
+- [x] 45. [`onDelete` Callback For All Meals Screen](https://github.com/shahriarabiddut/macrozone-react-native-app#45-ondelete-callback-for-home-screen) ← **End**
+- [ ] 46. All Meals Data ← **next**
 
 ### ✨ User Experience Features
 
@@ -1351,9 +1351,6 @@ export default function RecentMeals({ meals }: RecentMealsProps) {
 }
 ```
 
-<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
-
-<!--
 ## 41. Update Macro Grid To Calculate Totals
 
 Now let's update the `MacroGrid` component to calculate the total calories, protein, carbs, and fat from the meals and display them in the macro cards.
@@ -1426,9 +1423,7 @@ const styles = StyleSheet.create({
 ```
 
 Now the macro grid will display the values from all the meals that have been added. Whenever you add a new meal and navigate back to the home screen, the totals in the macro grid will update accordingly.
--->
 
-<!--
 ## 42. Delete Meal Functionality
 
 Let's add the ability to delete meals from storage. First, we need to add a delete function to our storage handler. Open `src/storage/meals.ts` and add the following function:
@@ -1442,9 +1437,7 @@ export const deleteMeal = async (id: string): Promise<void> => {
 ```
 
 This function takes in the ID of the meal to delete, retrieves the current meals from storage, filters out the meal with the matching ID, and then saves the updated list back to storage.
--->
 
-<!--
 ## 43. Update Meal Item To Delete Meals
 
 Now let's update the `MealItem` component to include a long-press handler that calls the `deleteMeal` function. Open `src/components/MealItem.tsx` and update to the following:
@@ -1518,9 +1511,7 @@ const styles = StyleSheet.create({
 ```
 
 We added an `onDelete` prop to the `MealItem` component, which is a function that will be called after a meal is deleted. We also added a long press handler that shows an alert asking the user to confirm the deletion. If the user confirms, it calls the `deleteMeal` function from the storage handler and then calls the `onDelete` callback to refresh the meals list.
--->
 
-<!--
 ## 44. Update Recent Meals To Pass Delete Callback
 
 Finally, we need to pass the `loadMeals` function as the `onDelete` callback to the `MealItem` components in the `RecentMeals` component. Open `src/components/RecentMeals.tsx` and update to the following:
@@ -1576,9 +1567,7 @@ const styles = StyleSheet.create({
 ```
 
 We passed the `onDelete` function and the meal ID down to the `MealItem` component.
--->
 
-<!--
 ## 45. `onDelete` Callback For Home Screen
 
 We also need to pass the `loadMeals` function as the `onDelete` callback to the `RecentMeals` component on the home screen. Open `src/app/(tabs)/index.tsx` and add it as a prop to the `RecentMeals` component:
@@ -1588,7 +1577,8 @@ We also need to pass the `loadMeals` function as the `onDelete` callback to the 
 ```
 
 This will ensure that when we delete a meal from the recent meals section on the home screen, it will also refresh the meals list and update the macro grid totals accordingly.
--->
+
+<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
 
 <!--
 ## 46. All Meals Data
