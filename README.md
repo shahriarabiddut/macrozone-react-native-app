@@ -76,11 +76,11 @@ How to track progress: each step below the current one is wrapped in its own `<!
 ### ✨ User Experience Features
 
 - [x] 47. [Clear All Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#47-clear-all-meals)
-- [x] 48. [Haptic Feedback](https://github.com/shahriarabiddut/macrozone-react-native-app#48-haptic-feedback) ← **Start**
-- [x] 49. [Haptic Feedback For Deleting Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#49-haptic-feedback-for-deleting-meals) ← **End**
-- [ ] 50. Share API ← **next**
-- [ ] 51. Clipboard API
-- [ ] 52. Notifications
+- [x] 48. [Haptic Feedback](https://github.com/shahriarabiddut/macrozone-react-native-app#48-haptic-feedback)
+- [x] 49. [Haptic Feedback For Deleting Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#49-haptic-feedback-for-deleting-meals)
+- [x] 50. [Share API](https://github.com/shahriarabiddut/macrozone-react-native-app#50-share-api) ← **Start**
+- [x] 51. [Clipboard API](https://github.com/shahriarabiddut/macrozone-react-native-app#51-clipboard-api) ← **End**
+- [ ] 52. Notifications ← **next**
 - [ ] 53. Reminder Toggler
 
 ### 🏗️ Building & Deployment
@@ -1756,9 +1756,6 @@ Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
 Now, whenever you delete a meal from either the home screen or the all meals screen, you will feel a vibration confirming that the meal has been deleted.
 
-<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
-
-<!--
 ## 50. Share API
 
 React Native provides a built-in `Share` API that allows you to share content from your app to other apps on the user's device, such as messaging apps, social media, email, etc. This can be a great way to let users share their meals or progress with friends or on social media.
@@ -1828,9 +1825,7 @@ header: {
 ```
 
 Now you should see a share icon in the header of the home screen. When you tap it, it will open the native share dialog on your device with the summary of your meals for the day.
--->
 
-<!--
 ## 51. Clipboard API
 
 Expo also provides a Clipboard API that allows you to copy text to the user's clipboard. This can be useful if you want to allow users to easily copy their meal summary or any other information from the app.
@@ -1913,7 +1908,8 @@ Then add the `CopyButton` to the home screen, passing in the meals as a prop:
 ```
 
 You should now see a "Copy Summary" button below the macro grid on the home screen.
--->
+
+<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
 
 <!--
 ## 52. Notifications
