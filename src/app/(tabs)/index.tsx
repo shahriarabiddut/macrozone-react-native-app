@@ -4,26 +4,12 @@ import MacroGrid from "@/components/MacroGrid";
 import RecentMeals from "@/components/RecentMeals";
 import ReminderToggle from "@/components/ReminderToggle";
 import ShareButton from "@/components/ShareButton";
-import { getMeals, Meal } from "@/storage/meals";
+import { useMeals } from "@/hooks/useMeals";
 import { globalStyles } from "@/styles/global";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 export default function HomeScreen() {
-  const [meals, setMeals] = useState<Meal[]>([]);
-
-  const loadMeals = async () => {
-    const data = await getMeals();
-    setMeals(data);
-    console.log("Loaded meals:", data);
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      loadMeals();
-    }, []),
-  );
+  const { meals, reload } = useMeals();
 
   return (
     <ScrollView style={globalStyles.container}>
@@ -35,7 +21,7 @@ export default function HomeScreen() {
       <MacroGrid meals={meals} />
       <CopyButton meals={meals} />
       <ReminderToggle />
-      <RecentMeals meals={meals} onDelete={loadMeals} />
+      <RecentMeals meals={meals} onDelete={reload} />
     </ScrollView>
   );
 }

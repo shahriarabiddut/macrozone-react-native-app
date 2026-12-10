@@ -80,12 +80,13 @@ How to track progress: each step below the current one is wrapped in its own `<!
 - [x] 49. [Haptic Feedback For Deleting Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#49-haptic-feedback-for-deleting-meals)
 - [x] 50. [Share API](https://github.com/shahriarabiddut/macrozone-react-native-app#50-share-api)
 - [x] 51. [Clipboard API](https://github.com/shahriarabiddut/macrozone-react-native-app#51-clipboard-api)
-- [x] 52. [Notifications](https://github.com/shahriarabiddut/macrozone-react-native-app#52-notifications) ← **Start**
-- [x] 53. [Reminder Toggler](https://github.com/shahriarabiddut/macrozone-react-native-app#53-reminder-toggler) ← **End**
+- [x] 52. [Notifications](https://github.com/shahriarabiddut/macrozone-react-native-app#52-notifications)
+- [x] 53. [Reminder Toggler](https://github.com/shahriarabiddut/macrozone-react-native-app#53-reminder-toggler)
+- [x] 54. [Edit Meal](https://github.com/shahriarabiddut/macrozone-react-native-app#54-edit-meal) ← **Start** ← **End**
 
 ### 🏗️ Building & Deployment
 
-- [ ] 54. EAS Build ← **next**
+- [ ] 55. EAS Build ← **next**
 
 ---
 
@@ -1116,6 +1117,8 @@ export const addMeal = async (
 
 This code defines a `Meal` type and two functions: `getMeals` to retrieve the list of meals from storage, and `addMeal` to add a new meal to the storage. The meals are stored as an array in `AsyncStorage` under the key `meals`. Each meal has a unique ID generated from the current timestamp and a `createdAt` timestamp.
 
+> **Note:** In step 54 this file is replaced with a version that notifies screens whenever meals change. For now, follow the steps in order.
+
 ## 38. Update Add Meal Form To Use Storage Handler
 
 Now let's update the add meal form to use the `addMeal` function from our storage handler to save meals to `AsyncStorage`. Open `src/app/(tabs)/add-meal.tsx` and update to the following:
@@ -1305,6 +1308,8 @@ export default function HomeScreen() {
 You will not see anything change in the UI yet because we haven't updated the `RecentMeals` component, but if you check the console logs, you should see the loaded meals being logged whenever you navigate back to the home screen or reload the app.
 
 We use the `useFocusEffect` hook from `expo-router` to load the meals whenever the home screen comes into focus. This ensures that we always have the latest meals from storage whenever we view the home screen. If we use a regular `useEffect` with an empty dependency array, it would only load the meals once when the component mounts and would not update when we add new meals and navigate back to the home screen.
+
+> **Note:** In step 54 this focus-based loading is replaced by a `useMeals` hook that subscribes to storage changes. Keep following the steps in order until then.
 
 ## 40. Update Recent Meals To Use Storage Handler
 
@@ -2088,10 +2093,534 @@ In order to avoid the app breaking in the sim, you can add a check like this:
 
 If you want notifications to work on the production build for Android, remove the platform check and make sure to test on a physical Android device before publishing.
 
+## 54. Edit Meal
+
+Let's add the ability to edit a meal. Tapping the pen icon on a meal opens an edit screen with the fields filled in, and saving updates it in storage.
+
+To make this feel as smooth as adding a meal, we also make storage **notify** screens whenever meals change. That way the home and all meals screens update immediately, even while the edit screen is still covering them, instead of showing old values until they regain focus.
+
+### Storage With Change Notifications
+
+Replace everything in `src/storage/meals.ts` with the following. It includes `updateMeal` and all the earlier functions (`getMeals`, `addMeal`, `deleteMeal`, `clearAllMeals`), now routed through one `save` function that notifies subscribers:
+
+```ts
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+export type Meal = {
+  id: string;
+  name: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  createdAt: string;
+};
+
+const MEALS_KEY = "meals";
+
+// Screens subscribe here so they refresh whenever meals change
+type Listener = () => void;
+const listeners = new Set<Listener>();
+
+export const subscribeMeals = (listener: Listener) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const save = async (meals: Meal[]) => {
+  await AsyncStorage.setItem(MEALS_KEY, JSON.stringify(meals));
+  listeners.forEach((listener) => listener());
+};
+
+export const getMeals = async (): Promise<Meal[]> => {
+  const data = await AsyncStorage.getItem(MEALS_KEY);
+  return data ? JSON.parse(data) : [];
+};
+
+export const addMeal = async (
+  meal: Omit<Meal, "id" | "createdAt">,
+): Promise<Meal> => {
+  const meals = await getMeals();
+  const newMeal: Meal = {
+    ...meal,
+    id: Date.now().toString(),
+    createdAt: new Date().toISOString(),
+  };
+  await save([newMeal, ...meals]);
+  return newMeal;
+};
+
+export const updateMeal = async (
+  id: string,
+  updates: Omit<Meal, "id" | "createdAt">,
+): Promise<void> => {
+  const meals = await getMeals();
+  await save(
+    meals.map((meal) => (meal.id === id ? { ...meal, ...updates } : meal)),
+  );
+};
+
+export const deleteMeal = async (id: string): Promise<void> => {
+  const meals = await getMeals();
+  await save(meals.filter((meal) => meal.id !== id));
+};
+
+export const clearAllMeals = async (): Promise<void> => {
+  await save([]);
+};
+```
+
+### useMeals Hook
+
+Create `src/hooks/useMeals.ts`. It loads meals once, then reloads whenever storage notifies it. It only updates state when the data actually changed, so the list doesn't re-render needlessly:
+
+```ts
+import { getMeals, Meal, subscribeMeals } from "@/storage/meals";
+import { useCallback, useEffect, useState } from "react";
+
+export function useMeals() {
+  const [meals, setMeals] = useState<Meal[]>([]);
+
+  const reload = useCallback(async () => {
+    const data = await getMeals();
+    setMeals((prev) =>
+      JSON.stringify(prev) === JSON.stringify(data) ? prev : data,
+    );
+  }, []);
+
+  useEffect(() => {
+    reload();
+    return subscribeMeals(reload);
+  }, [reload]);
+
+  return { meals, reload };
+}
+```
+
+### Use The Hook On The Home Screen
+
+Replace `src/app/(tabs)/index.tsx` with the following. The old `useState`, `loadMeals` and `useFocusEffect` code is gone, replaced by the hook:
+
+```tsx
+import CopyButton from "@/components/CopyButton";
+import HomeHeader from "@/components/HomeHeader";
+import MacroGrid from "@/components/MacroGrid";
+import RecentMeals from "@/components/RecentMeals";
+import ReminderToggle from "@/components/ReminderToggle";
+import ShareButton from "@/components/ShareButton";
+import { useMeals } from "@/hooks/useMeals";
+import { globalStyles } from "@/styles/global";
+import { ScrollView, Text, View } from "react-native";
+
+export default function HomeScreen() {
+  const { meals, reload } = useMeals();
+
+  return (
+    <ScrollView style={globalStyles.container}>
+      <View style={globalStyles.header}>
+        <Text style={globalStyles.title}>MacroZone</Text>
+        <ShareButton meals={meals} />
+      </View>
+      <HomeHeader />
+      <MacroGrid meals={meals} />
+      <CopyButton meals={meals} />
+      <ReminderToggle />
+      <RecentMeals meals={meals} onDelete={reload} />
+    </ScrollView>
+  );
+}
+```
+
+If you wrapped `ReminderToggle` in a `Platform.OS !== 'android'` check in step 53, keep that check here.
+
+### Use The Hook On The All Meals Screen
+
+Replace `src/app/(tabs)/meals.tsx` with the following. Clearing no longer needs a manual reload because storage notifies the screen:
+
+```tsx
+import MealItem from "@/components/MealItem";
+import { useMeals } from "@/hooks/useMeals";
+import { clearAllMeals } from "@/storage/meals";
+import { globalStyles } from "@/styles/global";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+
+export default function AllMealsScreen() {
+  const { meals, reload } = useMeals();
+
+  return (
+    <ScrollView style={globalStyles.container}>
+      <View style={globalStyles.header}>
+        <Text style={globalStyles.title}>All Meals</Text>
+        <TouchableOpacity onPress={clearAllMeals}>
+          <Text style={styles.clearButton}>Clear All</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={{ marginTop: 30 }}>
+        {meals.length === 0 ? (
+          <Text style={globalStyles.empty}>No meals logged yet.</Text>
+        ) : (
+          meals.map((meal) => (
+            <MealItem
+              key={meal.id}
+              id={meal.id}
+              name={meal.name}
+              calories={meal.calories}
+              protein={meal.protein}
+              carbs={meal.carbs}
+              fat={meal.fat}
+              onDelete={reload}
+            />
+          ))
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = {
+  clearButton: {
+    color: "red",
+    fontSize: 16,
+  },
+};
+```
+
+### Edit Meal Screen
+
+Create `src/app/edit-meal.tsx` (outside the `(tabs)` folder, so it opens on top of the tabs). Note the `saving` ref: it stops a double tap on Save from running the update and `router.back()` twice, which would pop you past the tabs.
+
+```tsx
+import { updateMeal } from "@/storage/meals";
+import { colors, globalStyles } from "@/styles/global";
+import * as Haptics from "expo-haptics";
+import { router, useLocalSearchParams } from "expo-router";
+import { useRef, useState } from "react";
+import {
+  Alert,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+
+export default function EditMealScreen() {
+  const params = useLocalSearchParams<{
+    id: string;
+    name: string;
+    calories: string;
+    protein: string;
+    carbs: string;
+    fat: string;
+  }>();
+  const { id } = params;
+
+  // Prefilled from route params so the form never renders empty first
+  const [name, setName] = useState(params.name ?? "");
+  const [calories, setCalories] = useState(params.calories ?? "");
+  const [protein, setProtein] = useState(params.protein ?? "");
+  const [carbs, setCarbs] = useState(params.carbs ?? "");
+  const [fat, setFat] = useState(params.fat ?? "");
+  const saving = useRef(false);
+
+  const handleUpdate = async () => {
+    if (saving.current) return;
+
+    if (!name.trim() || !calories) {
+      Alert.alert("Error", "Please enter a meal name and calories.");
+      return;
+    }
+
+    saving.current = true;
+    try {
+      await updateMeal(id, {
+        name: name.trim(),
+        calories: Number(calories),
+        protein: Number(protein) || 0,
+        carbs: Number(carbs) || 0,
+        fat: Number(fat) || 0,
+      });
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.back();
+    } catch (e) {
+      // Only allow retrying if saving failed. After success the screen closes.
+      saving.current = false;
+      Alert.alert("Error", String(e));
+    }
+  };
+
+  return (
+    <View style={[globalStyles.container, { paddingTop: 0 }]}>
+      <TextInput
+        style={styles.input}
+        placeholder="Meal name"
+        placeholderTextColor={colors.textSecondary}
+        value={name}
+        onChangeText={setName}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Calories"
+        placeholderTextColor={colors.textSecondary}
+        keyboardType="numeric"
+        value={calories}
+        onChangeText={setCalories}
+      />
+
+      <View style={styles.row}>
+        <TextInput
+          style={[styles.input, styles.rowInput]}
+          placeholder="Protein (g)"
+          placeholderTextColor={colors.textSecondary}
+          keyboardType="numeric"
+          value={protein}
+          onChangeText={setProtein}
+        />
+        <TextInput
+          style={[styles.input, styles.rowInput]}
+          placeholder="Carbs (g)"
+          placeholderTextColor={colors.textSecondary}
+          keyboardType="numeric"
+          value={carbs}
+          onChangeText={setCarbs}
+        />
+        <TextInput
+          style={[styles.input, styles.rowInput]}
+          placeholder="Fat (g)"
+          placeholderTextColor={colors.textSecondary}
+          keyboardType="numeric"
+          value={fat}
+          onChangeText={setFat}
+        />
+      </View>
+
+      <TouchableOpacity style={styles.button} onPress={handleUpdate}>
+        <Text style={styles.buttonText}>Save Changes</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  input: {
+    backgroundColor: colors.surface,
+    color: colors.text,
+    padding: 16,
+    borderRadius: 10,
+    fontSize: 16,
+    marginTop: 16,
+  },
+  row: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  rowInput: {
+    flex: 1,
+  },
+  button: {
+    backgroundColor: colors.primary,
+    padding: 16,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 24,
+  },
+  buttonText: {
+    color: colors.background,
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+});
+```
+
+### Register The Screen
+
+Install the navigation package so we can set a dark theme:
+
+```bash
+npx expo install @react-navigation/native
+```
+
+Open `src/app/_layout.tsx` and add the edit screen to the stack so it gets a header with a back button. We also set a dark navigation theme and `contentStyle` so the background matches the app. Without it, the default white background shows at the edge while a screen slides in or out. The edit screen uses a `fade` animation so nothing slides across the edge at all:
+
+```tsx
+import { colors } from "@/styles/global";
+import { DarkTheme, ThemeProvider } from "@react-navigation/native";
+import { Stack } from "expo-router";
+
+const theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.background,
+    card: colors.header,
+    border: colors.surface,
+  },
+};
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider value={theme}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="edit-meal"
+          options={{
+            headerShown: true,
+            title: "Edit Meal",
+            animation: "fade",
+            headerStyle: { backgroundColor: colors.header },
+            headerTintColor: "#fff",
+          }}
+        />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+```
+
+### Fix White Flicker On Tabs
+
+Open `src/app/(tabs)/_layout.tsx` and add `sceneStyle` and `lazy` to `screenOptions`. `sceneStyle` stops switching tabs from flashing white, and `lazy: false` mounts every tab up front so a tab never renders empty on its first visit. Because the screens now use `useMeals`, the mounted tabs stay up to date in the background:
+
+```tsx
+screenOptions={{
+  headerShown: false,
+  lazy: false,
+  sceneStyle: { backgroundColor: colors.background },
+  tabBarStyle: {
+    backgroundColor: colors.background,
+    borderTopColor: colors.surface,
+  },
+  tabBarActiveTintColor: colors.primary,
+  tabBarInactiveTintColor: colors.textSecondary,
+}}
+```
+
+### Add A Pen Icon To Meals
+
+Open `src/components/MealItem.tsx` and update to the following. The pen and the meal info are now **siblings** instead of nested touchables, so the two gestures never compete. Tap the pen to edit and long press the meal to delete it:
+
+```tsx
+import { deleteMeal } from "@/storage/meals";
+import { colors } from "@/styles/global";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+
+type MealItemProps = {
+  id: string;
+  name: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  onDelete: () => void;
+};
+
+export default function MealItem({
+  id,
+  name,
+  calories,
+  protein,
+  carbs,
+  fat,
+  onDelete,
+}: MealItemProps) {
+  const handleEdit = () => {
+    router.push({
+      pathname: "/edit-meal",
+      params: {
+        id,
+        name,
+        calories: String(calories),
+        protein: String(protein),
+        carbs: String(carbs),
+        fat: String(fat),
+      },
+    });
+  };
+
+  const handleLongPress = () => {
+    Alert.alert("Delete Meal", `Are you sure you want to delete "${name}"?`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          await deleteMeal(id);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          onDelete();
+        },
+      },
+    ]);
+  };
+
+  return (
+    <View style={styles.container}>
+      <Pressable
+        style={({ pressed }) => [styles.info, pressed && styles.pressed]}
+        onLongPress={handleLongPress}
+      >
+        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.macros}>
+          {calories} cal • {protein}g P • {carbs}g C • {fat}g F
+        </Text>
+      </Pressable>
+      <Pressable onPress={handleEdit} hitSlop={12}>
+        <Ionicons name="pencil" size={20} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 10,
+  },
+  info: {
+    flex: 1,
+    marginRight: 12,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  name: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  macros: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginTop: 4,
+  },
+});
+```
+
+Tap the pen to edit a meal and long press to delete it. Because storage now notifies the screens, the home and all meals screens already show the updated meal and macro totals by the time you go back.
+
+> **If edit still feels slow to open:** the `fade` animation can add a short delay on some devices. Try replacing `animation: "fade"` with `presentation: "modal"` in the `edit-meal` screen options in `src/app/_layout.tsx`.
+
 <!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
 
 <!--
-## 54. EAS Build
+## 55. EAS Build
 
 Now that we have our application fully built out with meal tracking, storage, sharing, and notifications, we can create a production build that can be distributed to users. We already registered our app with Expo and have the EAS CLI installed, so we are ready to create a production build using EAS Build.
 

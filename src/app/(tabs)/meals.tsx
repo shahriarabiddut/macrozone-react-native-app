@@ -1,36 +1,17 @@
 import MealItem from "@/components/MealItem";
-import { clearAllMeals, getMeals, Meal } from "@/storage/meals";
+import { useMeals } from "@/hooks/useMeals";
+import { clearAllMeals } from "@/storage/meals";
 import { globalStyles } from "@/styles/global";
-import * as Haptics from "expo-haptics";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 export default function AllMealsScreen() {
-  const [meals, setMeals] = useState<Meal[]>([]);
-
-  const loadMeals = async () => {
-    const data = await getMeals();
-    setMeals(data);
-  };
-
-  const handleClearAll = async () => {
-    await clearAllMeals();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    loadMeals();
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      loadMeals();
-    }, []),
-  );
+  const { meals, reload } = useMeals();
 
   return (
     <ScrollView style={globalStyles.container}>
       <View style={globalStyles.header}>
         <Text style={globalStyles.title}>All Meals</Text>
-        <TouchableOpacity onPress={handleClearAll}>
+        <TouchableOpacity onPress={clearAllMeals}>
           <Text style={styles.clearButton}>Clear All</Text>
         </TouchableOpacity>
       </View>
@@ -47,7 +28,7 @@ export default function AllMealsScreen() {
               protein={meal.protein}
               carbs={meal.carbs}
               fat={meal.fat}
-              onDelete={loadMeals}
+              onDelete={reload}
             />
           ))
         )}
