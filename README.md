@@ -78,14 +78,14 @@ How to track progress: each step below the current one is wrapped in its own `<!
 - [x] 47. [Clear All Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#47-clear-all-meals)
 - [x] 48. [Haptic Feedback](https://github.com/shahriarabiddut/macrozone-react-native-app#48-haptic-feedback)
 - [x] 49. [Haptic Feedback For Deleting Meals](https://github.com/shahriarabiddut/macrozone-react-native-app#49-haptic-feedback-for-deleting-meals)
-- [x] 50. [Share API](https://github.com/shahriarabiddut/macrozone-react-native-app#50-share-api) ← **Start**
-- [x] 51. [Clipboard API](https://github.com/shahriarabiddut/macrozone-react-native-app#51-clipboard-api) ← **End**
-- [ ] 52. Notifications ← **next**
-- [ ] 53. Reminder Toggler
+- [x] 50. [Share API](https://github.com/shahriarabiddut/macrozone-react-native-app#50-share-api)
+- [x] 51. [Clipboard API](https://github.com/shahriarabiddut/macrozone-react-native-app#51-clipboard-api)
+- [x] 52. [Notifications](https://github.com/shahriarabiddut/macrozone-react-native-app#52-notifications) ← **Start**
+- [x] 53. [Reminder Toggler](https://github.com/shahriarabiddut/macrozone-react-native-app#53-reminder-toggler) ← **End**
 
 ### 🏗️ Building & Deployment
 
-- [ ] 54. EAS Build
+- [ ] 54. EAS Build ← **next**
 
 ---
 
@@ -1909,9 +1909,6 @@ Then add the `CopyButton` to the home screen, passing in the meals as a prop:
 
 You should now see a "Copy Summary" button below the macro grid on the home screen.
 
-<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
-
-<!--
 ## 52. Notifications
 
 Expo also provides a Notifications API that allows you to schedule and send local notifications to the user. This can be useful for reminding users to log their meals, providing daily summaries, or any other type of notification you want to send.
@@ -1929,11 +1926,10 @@ npx expo install expo-notifications
 Let's set up a utility file to handle scheduling notifications. Create a new file at `src/utils/notifications.ts` and add the following code:
 
 ```ts
-import * as Notifications from 'expo-notifications';
+import * as Notifications from "expo-notifications";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldShowBanner: true,
     shouldShowList: true,
     shouldPlaySound: false,
@@ -1941,37 +1937,30 @@ Notifications.setNotificationHandler({
   }),
 });
 
+const REMINDERS = [
+  { hour: 12, minute: 0, body: "Don't forget to log your lunch!" },
+  { hour: 18, minute: 10, body: "Time to log your Evening Snacks!" },
+  { hour: 20, minute: 0, body: "Time to log your dinner!" },
+] as const;
+
 export const requestPermissions = async (): Promise<boolean> => {
   const { status } = await Notifications.requestPermissionsAsync();
-  return status === 'granted';
+  return status === "granted";
 };
 
 export const scheduleMealReminders = async () => {
   await Notifications.cancelAllScheduledNotificationsAsync();
 
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'MacroZone',
-      body: "Don't forget to log your lunch!",
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour: 12,
-      minute: 0,
-    },
-  });
-
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'MacroZone',
-      body: 'Time to log your dinner!',
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour: 18,
-      minute: 0,
-    },
-  });
+  for (const { hour, minute, body } of REMINDERS) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: "MacroZone", body },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour,
+        minute,
+      },
+    });
+  }
 };
 
 export const cancelMealReminders = async () => {
@@ -1980,48 +1969,65 @@ export const cancelMealReminders = async () => {
 ```
 
 We set up a notification handler to specify how notifications should be displayed. We also have a function to request notification permissions from the user, a function to schedule daily meal reminder notifications at specific times, and a function to cancel all scheduled notifications.
--->
 
-<!--
 ## 53. Reminder Toggler
 
 We have the notifications utility set up, now let's create a simple component that allows the user to toggle meal reminders on and off. Create a new file at `src/components/ReminderToggle.tsx` and add the following code:
 
 ```tsx
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import { colors } from '@/styles/global';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, StyleSheet, Switch, Text, View } from "react-native";
+import { colors } from "@/styles/global";
 import {
   cancelMealReminders,
   requestPermissions,
   scheduleMealReminders,
-} from '@/utils/notifications';
+} from "@/utils/notifications";
 
-const REMINDERS_KEY = 'remindersEnabled';
+const REMINDERS_KEY = "remindersEnabled";
 
 export default function ReminderToggle() {
   const [enabled, setEnabled] = useState(false);
+  const busy = useRef(false);
 
   useEffect(() => {
-    const load = async () => {
-      const val = await AsyncStorage.getItem(REMINDERS_KEY);
-      setEnabled(val === 'true');
+    let active = true;
+    AsyncStorage.getItem(REMINDERS_KEY).then((val) => {
+      if (active) setEnabled(val === "true");
+    });
+    return () => {
+      active = false;
     };
-    load();
   }, []);
 
-  const toggle = async (value: boolean) => {
-    if (value) {
-      const granted = await requestPermissions();
-      if (!granted) return;
-      await scheduleMealReminders();
-    } else {
-      await cancelMealReminders();
-    }
+  const toggle = useCallback(async (value: boolean) => {
+    if (busy.current) return;
+    busy.current = true;
+
+    // Update the switch immediately so the thumb animates without waiting on async work
     setEnabled(value);
-    await AsyncStorage.setItem(REMINDERS_KEY, value.toString());
-  };
+
+    try {
+      if (value) {
+        const granted = await requestPermissions();
+        if (!granted) {
+          setEnabled(false);
+          Alert.alert("Permission needed", "Allow notifications to enable reminders.");
+          return;
+        }
+        await scheduleMealReminders();
+      } else {
+        await cancelMealReminders();
+      }
+      await AsyncStorage.setItem(REMINDERS_KEY, String(value));
+    } catch (e) {
+      setEnabled(!value);
+      Alert.alert("Reminder error", String(e));
+    } finally {
+      busy.current = false;
+    }
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -2037,9 +2043,9 @@ export default function ReminderToggle() {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 30,
   },
   label: {
@@ -2081,7 +2087,8 @@ In order to avoid the app breaking in the sim, you can add a check like this:
 ```
 
 If you want notifications to work on the production build for Android, remove the platform check and make sure to test on a physical Android device before publishing.
--->
+
+<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
 
 <!--
 ## 54. EAS Build
