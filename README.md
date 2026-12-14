@@ -82,11 +82,11 @@ How to track progress: each step below the current one is wrapped in its own `<!
 - [x] 51. [Clipboard API](https://github.com/shahriarabiddut/macrozone-react-native-app#51-clipboard-api)
 - [x] 52. [Notifications](https://github.com/shahriarabiddut/macrozone-react-native-app#52-notifications)
 - [x] 53. [Reminder Toggler](https://github.com/shahriarabiddut/macrozone-react-native-app#53-reminder-toggler)
-- [x] 54. [Edit Meal](https://github.com/shahriarabiddut/macrozone-react-native-app#54-edit-meal) ← **Start** ← **End**
+- [x] 54. [Edit Meal](https://github.com/shahriarabiddut/macrozone-react-native-app#54-edit-meal)
 
 ### 🏗️ Building & Deployment
 
-- [ ] 55. EAS Build ← **next**
+- [x] 55. [EAS Build](https://github.com/shahriarabiddut/macrozone-react-native-app#55-eas-build) ← **Start** ← **End**
 
 ---
 
@@ -2450,6 +2450,11 @@ Open `src/app/_layout.tsx` and add the edit screen to the stack so it gets a hea
 import { colors } from "@/styles/global";
 import { DarkTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";
+import * as SystemUI from "expo-system-ui";
+
+// Color the native root view too. It sits behind every screen, and its
+// default white shows through during transitions and fades.
+SystemUI.setBackgroundColorAsync(colors.background);
 
 const theme = {
   ...DarkTheme,
@@ -2503,6 +2508,31 @@ screenOptions={{
   tabBarActiveTintColor: colors.primary,
   tabBarInactiveTintColor: colors.textSecondary,
 }}
+```
+
+### Fix White Flicker From The Native Root View
+
+`contentStyle` and `sceneStyle` only color the React screens. Behind them is the native root view, which is white by default and shows through during transitions, especially the `fade` animation. Install `expo-system-ui`, which the `SystemUI.setBackgroundColorAsync` call in `src/app/_layout.tsx` above uses:
+
+```bash
+npx expo install expo-system-ui
+```
+
+Then open `app.json` and set a dark background and dark interface style inside the `expo` object:
+
+```json
+{
+  "expo": {
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1a1a2e"
+  }
+}
+```
+
+Restart with a cleared cache so the change is picked up (a development or production build needs to be rebuilt for `app.json` changes):
+
+```bash
+npx expo start -c
 ```
 
 ### Add A Pen Icon To Meals
@@ -2617,9 +2647,6 @@ Tap the pen to edit a meal and long press to delete it. Because storage now noti
 
 > **If edit still feels slow to open:** the `fade` animation can add a short delay on some devices. Try replacing `animation: "fade"` with `presentation: "modal"` in the `edit-meal` screen options in `src/app/_layout.tsx`.
 
-<!-- ============================ NEXT STEPS (COMMENTED OUT) ============================ -->
-
-<!--
 ## 55. EAS Build
 
 Now that we have our application fully built out with meal tracking, storage, sharing, and notifications, we can create a production build that can be distributed to users. We already registered our app with Expo and have the EAS CLI installed, so we are ready to create a production build using EAS Build.
@@ -2672,4 +2699,3 @@ eas build --platform android --profile preview
 ```
 
 Then you can install the apk file on a physical device over USB.
--->
